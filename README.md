@@ -14,7 +14,7 @@ flowchart LR
 ```
 
 ## Tools
-Python, Docker, GitHub Actions, Terraform, AWS (EC2, IAM, Systems Manager)
+Python, Docker, GitHub Actions, Terraform, AWS (EC2, IAM, Systems Manager, CloudWatch, SNS)
 
 ## How it works
 1. A push to `main` builds the image and checks that the app responds.
@@ -40,4 +40,4 @@ Run `terraform destroy` when finished.
 ![App running on AWS](screenshot.png)
 
 ## Next improvements
-Monitoring, HTTPS, and remote Terraform state.
+Application logs, HTTPS, and remote Terraform state.
