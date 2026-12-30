@@ -10,3 +10,27 @@ jobs:
       - run: docker run -d -p 8000:8000 devops-app
       - run: sleep 3
       - run: curl --fail http://localhost:8000
+
+  deploy:
+    needs: build-test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ap-south-1
+      - name: Deploy to server
+        run: |
+          ID=$(aws ec2 describe-instances \
+            --filters "Name=tag:Name,Values=devops-app" "Name=instance-state-name,Values=running" \
+            --query "Reservations[0].Instances[0].InstanceId" --output text)
+          CMD=$(aws ssm send-command \
+            --instance-ids "$ID" \
+            --document-name AWS-RunShellScript \
+            --parameters '{"commands":["set -e","git -C /opt/app pull","docker build -t devops-app /opt/app","docker ps -aq --filter publish=8000 | xargs -r docker rm -f","docker run -d --restart unless-stopped -p 8000:8000 devops-app"]}' \
+            --query "Command.CommandId" --output text)
+          aws ssm wait command-executed --command-id "$CMD" --instance-id "$ID"
